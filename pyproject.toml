@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-test"
+version = "0.1.0"
+description = "Gate an AI agent's tool calls, record every attempt, and grade runs as pass, fail or unverified."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+keywords = ["ai-agents", "llm", "evaluation", "guardrails", "agent-harness", "llm-evaluation", "ai-safety"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Intended Audience :: Developers",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = []
+
+[tool.setuptools]
+packages = ["agent_test"]
