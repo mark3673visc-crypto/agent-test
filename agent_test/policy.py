@@ -15,3 +15,19 @@ from pathlib import Path
 from typing import Any
 
 
+class Decision(str, Enum):
+    ALLOW = "allow"
+    DENY = "deny"
+    CONFIRM = "confirm"
+
+
+@dataclass(frozen=True)
+class Verdict:
+    decision: Decision
+    reason: str = ""
+
+
+Rule = Callable[[Mapping[str, Any]], "Verdict | None"]
+
+
+@dataclass
