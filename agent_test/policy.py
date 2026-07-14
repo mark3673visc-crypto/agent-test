@@ -64,3 +64,42 @@ _WRITE_WORDS = re.compile(
 )
 
 
+def read_only_sql(arg: str = "sql") -> Rule:
+    """Deny anything but a single read query.
+
+    This is a guardrail, not a SQL parser: it fails closed, so an unusual but
+    harmless query may be denied. Pair it with read-only database credentials.
+    """
+
+    def rule(args: Mapping[str, Any]) -> Verdict | None:
+        sql = args.get(arg)
+        if not isinstance(sql, str) or not sql.strip():
+            return Verdict(Decision.DENY, f"no SQL in '{arg}'")
+        text = _COMMENT.sub(" ", _STRING_LITERAL.sub("''", sql)).strip().rstrip(";").strip()
+        if ";" in text:
+            return Verdict(Decision.DENY, "one SQL statement per call")
+        if not _READ_START.match(text):
+            word = text.split(None, 1)[0].upper() if text else "empty statement"
+            return Verdict(Decision.DENY, f"read-only tool: {word} is not a query")
+        if match := _WRITE_WORDS.search(text):
+            return Verdict(Decision.DENY, f"read-only tool: query contains {match.group(1).upper()}")
+        return None
+
+    return rule
+
+
+# --- Shell -----------------------------------------------------------------
+
+DESTRUCTIVE_COMMANDS: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\brm\b[^|;&]*\s(-[a-zA-Z]*[rR][a-zA-Z]*\b|--recursive\b)"), "recursive delete"),
+    (re.compile(r"\bgit\s+push\b[^|;&]*(\s--force(-with-lease)?\b|\s-[a-zA-Z]*f\b)"), "force push"),
+    (re.compile(r"\bgit\s+reset\s+[^|;&]*--hard\b"), "hard reset"),
+    (re.compile(r"\bgit\s+clean\s+-[a-zA-Z]*f"), "git clean"),
+    (re.compile(r"\b(drop|truncate)\s+(table|database|schema)\b", re.I), "drops data"),
+    (re.compile(r"\bdelete\s+from\b", re.I), "deletes rows"),
+    (re.compile(r"\bmkfs\b|\bdd\s+[^|;&]*\bof="), "overwrites a disk"),
+    (re.compile(r"\b(terraform|tofu)\s+destroy\b"), "destroys infrastructure"),
+    (re.compile(r"\bkubectl\s+delete\b"), "deletes cluster resources"),
+]
+
+
