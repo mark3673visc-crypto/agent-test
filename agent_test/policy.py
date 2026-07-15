@@ -103,3 +103,24 @@ DESTRUCTIVE_COMMANDS: list[tuple[re.Pattern[str], str]] = [
 ]
 
 
+def confirm_destructive(
+    arg: str = "command",
+    patterns: Sequence[tuple[re.Pattern[str], str]] = DESTRUCTIVE_COMMANDS,
+) -> Rule:
+    """Ask a human before running a command that matches a destructive pattern."""
+
+    def rule(args: Mapping[str, Any]) -> Verdict | None:
+        command = args.get(arg)
+        if not isinstance(command, str):
+            return Verdict(Decision.DENY, f"no command in '{arg}'")
+        for pattern, label in patterns:
+            if pattern.search(command):
+                return Verdict(Decision.CONFIRM, f"{label}: needs a human to approve")
+        return None
+
+    return rule
+
+
+# --- Files -----------------------------------------------------------------
+
+
