@@ -124,3 +124,17 @@ def confirm_destructive(
 # --- Files -----------------------------------------------------------------
 
 
+def path_within(root: str | Path, arg: str = "path") -> Rule:
+    """Deny file access outside a root folder (after resolving .. and symlinks)."""
+    base = Path(root).resolve()
+
+    def rule(args: Mapping[str, Any]) -> Verdict | None:
+        value = args.get(arg)
+        if not isinstance(value, (str, Path)):
+            return Verdict(Decision.DENY, f"no path in '{arg}'")
+        target = (base / value).resolve()
+        if target != base and base not in target.parents:
+            return Verdict(Decision.DENY, f"{value} is outside {base}")
+        return None
+
+    return rule
