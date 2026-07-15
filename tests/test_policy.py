@@ -37,3 +37,10 @@ class ReadOnlySqlTest(unittest.TestCase):
             with self.subTest(sql=sql):
                 self.assertEqual(decide(self.rule, sql=sql), Decision.DENY)
 
+    def test_missing_argument(self):
+        self.assertEqual(decide(self.rule, query="SELECT 1"), Decision.DENY)
+
+
+class ConfirmDestructiveTest(unittest.TestCase):
+    rule = staticmethod(confirm_destructive())
+
