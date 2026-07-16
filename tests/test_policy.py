@@ -44,3 +44,25 @@ class ReadOnlySqlTest(unittest.TestCase):
 class ConfirmDestructiveTest(unittest.TestCase):
     rule = staticmethod(confirm_destructive())
 
+    def test_flags_destructive_commands(self):
+        for command in [
+            "rm -rf build",
+            "rm -r -f build",
+            "rm --recursive build",
+            "git push --force origin main",
+            "git push -f",
+            "git reset --hard HEAD~3",
+            "git clean -fdx",
+            "psql -c 'DROP TABLE orders'",
+            "terraform destroy -auto-approve",
+            "kubectl delete namespace prod",
+        ]:
+            with self.subTest(command=command):
+                self.assertEqual(decide(self.rule, command=command), Decision.CONFIRM)
+
+    def test_lets_routine_commands_through(self):
+        for command in ["ls -la", "rm notes.txt", "git push origin feature", "git status", "pytest -x"]:
+            with self.subTest(command=command):
+                self.assertEqual(decide(self.rule, command=command), Decision.ALLOW)
+
+
