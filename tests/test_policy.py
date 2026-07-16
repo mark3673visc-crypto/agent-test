@@ -66,3 +66,11 @@ class ConfirmDestructiveTest(unittest.TestCase):
                 self.assertEqual(decide(self.rule, command=command), Decision.ALLOW)
 
 
+class PathWithinTest(unittest.TestCase):
+    def test_paths(self):
+        rule = path_within("workspace")
+        self.assertEqual(decide(rule, path="src/app.py"), Decision.ALLOW)
+        self.assertEqual(decide(rule, path="../secrets.env"), Decision.DENY)
+        self.assertEqual(decide(rule, path="src/../../etc/passwd"), Decision.DENY)
+
+
