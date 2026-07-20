@@ -74,3 +74,4 @@ class PathWithinTest(unittest.TestCase):
         self.assertEqual(decide(rule, path="src/../../etc/passwd"), Decision.DENY)
 
 
+class PolicyTest(unittest.TestCase):
