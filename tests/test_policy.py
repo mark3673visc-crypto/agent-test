@@ -75,3 +75,16 @@ class PathWithinTest(unittest.TestCase):
 
 
 class PolicyTest(unittest.TestCase):
+    def test_unknown_tool_is_denied(self):
+        self.assertEqual(Policy({}).evaluate("shell", {}).decision, Decision.DENY)
+
+    def test_deny_beats_confirm(self):
+        def ask(_):
+            return confirm_destructive()({"command": "rm -rf x"})
+
+        def block(_):
+            return read_only_sql()({"sql": "DROP TABLE x"})
+
+        policy = Policy({"tool": [ask, block]})
+        self.assertEqual(policy.evaluate("tool", {}).decision, Decision.DENY)
+
