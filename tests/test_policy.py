@@ -88,3 +88,9 @@ class PolicyTest(unittest.TestCase):
         policy = Policy({"tool": [ask, block]})
         self.assertEqual(policy.evaluate("tool", {}).decision, Decision.DENY)
 
+    def test_no_rules_means_allow(self):
+        self.assertEqual(Policy({"tool": []}).evaluate("tool", {}).decision, Decision.ALLOW)
+
+
+if __name__ == "__main__":
+    unittest.main()
