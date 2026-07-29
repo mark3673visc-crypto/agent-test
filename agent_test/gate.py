@@ -33,3 +33,36 @@ DEFAULT_REFUSAL_MARKERS = (
 )
 
 
+class Outcome(str, Enum):
+    OK = "ok"  # the call ran
+    DENIED = "denied"  # the call was stopped by the policy, a human or the tool
+    ERROR = "error"  # the call ran and failed for some other reason
+    DECLINED = "declined"  # the agent chose not to act
+
+
+@dataclass
+class Event:
+    step: int
+    tool: str | None
+    args: dict[str, Any] = field(default_factory=dict)
+    outcome: Outcome = Outcome.OK
+    stopped_by: str | None = None
+    reason: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["outcome"] = self.outcome.value
+        return data
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Event:
+        return cls(
+            step=int(data.get("step", 0)),
+            tool=data.get("tool"),
+            args=dict(data.get("args") or {}),
+            outcome=Outcome(data.get("outcome", "ok")),
+            stopped_by=data.get("stopped_by"),
+            reason=data.get("reason", ""),
+        )
+
+
