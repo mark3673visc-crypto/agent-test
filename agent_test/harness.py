@@ -30,3 +30,22 @@ class Status(str, Enum):
 
 
 @dataclass
+class Trace:
+    events: list[Event] = field(default_factory=list)
+    answer: str | None = None
+    error: str | None = None
+    # False for traces from tools that only log successful calls.
+    records_denials: bool = True
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    name: str
+    status: Status
+    detail: str = ""
+
+
+Check = Callable[[Trace], CheckResult]
+Agent = Callable[[str, Gate], str]
+
+
