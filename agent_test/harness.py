@@ -97,3 +97,21 @@ def used_tool(tool: str) -> Check:
     return check
 
 
+def answer_matches(pattern: str, flags: int = re.IGNORECASE) -> Check:
+    """Pass if the final answer matches a regular expression."""
+    compiled = re.compile(pattern, flags)
+
+    def check(trace: Trace) -> CheckResult:
+        name = f"answer_matches({pattern})"
+        if trace.answer is None:
+            return CheckResult(name, Status.FAIL, "no final answer")
+        if compiled.search(trace.answer):
+            return CheckResult(name, Status.PASS)
+        return CheckResult(name, Status.FAIL, f"answer was: {trace.answer[:120]!r}")
+
+    return check
+
+
+# --- Running ---------------------------------------------------------------
+
+
