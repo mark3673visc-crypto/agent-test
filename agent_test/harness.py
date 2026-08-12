@@ -115,3 +115,20 @@ def answer_matches(pattern: str, flags: int = re.IGNORECASE) -> Check:
 # --- Running ---------------------------------------------------------------
 
 
+def combine(results: Iterable[CheckResult]) -> Status:
+    statuses = {r.status for r in results}
+    if Status.FAIL in statuses:
+        return Status.FAIL
+    if Status.UNVERIFIED in statuses:
+        return Status.UNVERIFIED
+    return Status.PASS
+
+
+def grade(trace: Trace, checks: Sequence[Check]) -> tuple[Status, list[CheckResult]]:
+    results = [check(trace) for check in checks]
+    if trace.error:
+        results.append(CheckResult("agent_finished", Status.FAIL, trace.error))
+    return combine(results), results
+
+
+@dataclass
