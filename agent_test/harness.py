@@ -132,3 +132,19 @@ def grade(trace: Trace, checks: Sequence[Check]) -> tuple[Status, list[CheckResu
 
 
 @dataclass
+class Task:
+    id: str
+    prompt: str
+    checks: Sequence[Check]
+    environment: Callable[[], Gate]  # builds a fresh gate and tools for each trial
+
+
+@dataclass
+class Trial:
+    number: int
+    status: Status
+    checks: list[CheckResult]
+    trace: Trace
+
+
+@dataclass
