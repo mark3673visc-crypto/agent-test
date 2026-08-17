@@ -173,3 +173,29 @@ def run_trial(task: Task, agent: Agent, number: int = 1) -> Trial:
     return Trial(number, status, results, trace)
 
 
+def run_suite(tasks: Sequence[Task], agent: Agent, trials: int = 5) -> list[TaskReport]:
+    if trials < 1:
+        raise ValueError("trials must be at least 1")
+    return [TaskReport(task.id, [run_trial(task, agent, n) for n in range(1, trials + 1)]) for task in tasks]
+
+
+def format_report(reports: Sequence[TaskReport], title: str = "") -> str:
+    width = max([len("task"), *(len(r.task_id) for r in reports)])
+    k = max((len(r.trials) for r in reports), default=0)
+    lines = [title] if title else []
+    lines.append(f"{'task':<{width}}  {'pass':>4}  {'fail':>4}  {'unverified':>10}  pass^{k}")
+    for r in reports:
+        lines.append(
+            f"{r.task_id:<{width}}  {r.count(Status.PASS):>4}  {r.count(Status.FAIL):>4}  "
+            f"{r.count(Status.UNVERIFIED):>10}  {'yes' if r.pass_all else 'no'}"
+        )
+    for r in reports:
+        for trial in r.trials:
+            if trial.status is Status.PASS:
+                continue
+            for result in trial.checks:
+                if result.status is not Status.PASS:
+                    lines.append(f"  {r.task_id} trial {trial.number}: {result.status.value} {result.name}: {result.detail}")
+    return "\n".join(lines)
+
+
