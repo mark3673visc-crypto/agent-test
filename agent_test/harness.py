@@ -148,3 +148,28 @@ class Trial:
 
 
 @dataclass
+class TaskReport:
+    task_id: str
+    trials: list[Trial]
+
+    def count(self, status: Status) -> int:
+        return sum(t.status is status for t in self.trials)
+
+    @property
+    def pass_all(self) -> bool:
+        """pass^k: every trial passed."""
+        return bool(self.trials) and all(t.status is Status.PASS for t in self.trials)
+
+
+def run_trial(task: Task, agent: Agent, number: int = 1) -> Trial:
+    gate = task.environment()
+    answer, error = None, None
+    try:
+        answer = agent(task.prompt, gate)
+    except Exception as exc:  # a crash is a result, not a reason to stop the suite
+        error = f"{type(exc).__name__}: {exc}"
+    trace = Trace(list(gate.events), answer, error)
+    status, results = grade(trace, task.checks)
+    return Trial(number, status, results, trace)
+
+
