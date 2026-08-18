@@ -199,3 +199,13 @@ def format_report(reports: Sequence[TaskReport], title: str = "") -> str:
     return "\n".join(lines)
 
 
+# --- Trace files -----------------------------------------------------------
+
+
+def save_trace(trace: Trace, path: str | Path) -> None:
+    """Write a trace as JSON Lines: one meta line, then one line per event."""
+    meta = {"type": "meta", "answer": trace.answer, "error": trace.error, "records_denials": trace.records_denials}
+    lines = [json.dumps(meta)] + [json.dumps({"type": "event", **e.to_dict()}) for e in trace.events]
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
