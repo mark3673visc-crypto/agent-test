@@ -209,3 +209,18 @@ def save_trace(trace: Trace, path: str | Path) -> None:
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def load_trace(path: str | Path) -> Trace:
+    """Read a JSON Lines trace. Without a meta line saying otherwise, assume it
+    doesn't record blocked calls: most logs only keep calls that ran."""
+    trace = Trace(records_denials=False)
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        data = json.loads(line)
+        if data.get("type") == "meta":
+            trace.answer = data.get("answer")
+            trace.error = data.get("error")
+            trace.records_denials = bool(data.get("records_denials", False))
+        else:
+            trace.events.append(Event.from_dict(data))
+    return trace
