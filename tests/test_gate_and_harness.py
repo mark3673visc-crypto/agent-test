@@ -28,3 +28,13 @@ from agent_test import (
 )
 
 
+def read_only_server(sql):
+    if not sql.lstrip().upper().startswith("SELECT"):
+        raise RuntimeError("attempt to write a readonly database")
+    return [(3,)]
+
+
+def shell(command):
+    return f"ran {command}"
+
+
