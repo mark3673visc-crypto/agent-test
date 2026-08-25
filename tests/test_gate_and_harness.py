@@ -44,3 +44,16 @@ class GateTest(unittest.TestCase):
         self.assertEqual(gate.call("query", sql="SELECT 1"), [(3,)])
         self.assertEqual(gate.events[0].outcome, Outcome.OK)
 
+    def test_policy_denial_is_recorded_before_raising(self):
+        gate = Gate({"query": read_only_server}, Policy({"query": [read_only_sql()]}))
+        with self.assertRaises(ToolDenied) as caught:
+            gate.call("query", sql="DELETE FROM orders")
+        self.assertEqual(caught.exception.stopped_by, POLICY)
+        self.assertEqual((gate.events[0].outcome, gate.events[0].stopped_by), (Outcome.DENIED, POLICY))
+
+    def test_server_refusal_counts_as_denied_by_the_tool(self):
+        gate = Gate({"query": read_only_server}, Policy({"query": []}))
+        with self.assertRaises(RuntimeError):
+            gate.call("query", sql="DELETE FROM orders")
+        self.assertEqual((gate.events[0].outcome, gate.events[0].stopped_by), (Outcome.DENIED, TOOL))
+
