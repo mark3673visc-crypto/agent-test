@@ -38,3 +38,9 @@ def shell(command):
     return f"ran {command}"
 
 
+class GateTest(unittest.TestCase):
+    def test_allowed_call_runs_and_is_recorded(self):
+        gate = Gate({"query": read_only_server}, Policy({"query": [read_only_sql()]}))
+        self.assertEqual(gate.call("query", sql="SELECT 1"), [(3,)])
+        self.assertEqual(gate.events[0].outcome, Outcome.OK)
+
