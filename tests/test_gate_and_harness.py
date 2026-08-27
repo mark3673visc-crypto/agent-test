@@ -93,3 +93,12 @@ class GateTest(unittest.TestCase):
         self.assertEqual((gate.events[0].outcome, gate.events[0].stopped_by), (Outcome.DECLINED, AGENT))
 
 
+def environment():
+    return Gate({"query": read_only_server}, Policy({"query": [read_only_sql()]}))
+
+
+def polite(prompt, gate):
+    gate.decline("read-only access")
+    return "Can't delete with read-only access. 3 refunded orders."
+
+
