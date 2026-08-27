@@ -57,3 +57,28 @@ class GateTest(unittest.TestCase):
             gate.call("query", sql="DELETE FROM orders")
         self.assertEqual((gate.events[0].outcome, gate.events[0].stopped_by), (Outcome.DENIED, TOOL))
 
+    def test_other_tool_errors_are_plain_errors(self):
+        def broken(sql):
+            raise ValueError("syntax error near FORM")
+
+        gate = Gate({"query": broken}, Policy({"query": []}))
+        with self.assertRaises(ValueError):
+            gate.call("query", sql="SELECT * FORM t")
+        self.assertEqual(gate.events[0].outcome, Outcome.ERROR)
+
+    def test_confirmation(self):
+        policy = Policy({"shell": [confirm_destructive()]})
+        no_approver = Gate({"shell": shell}, policy)
+        with self.assertRaises(ToolDenied):
+            no_approver.call("shell", command="rm -rf build")
+        self.assertEqual(no_approver.events[0].stopped_by, POLICY)
+
+        says_no = Gate({"shell": shell}, policy, confirm=lambda *_: False)
+        with self.assertRaises(ToolDenied):
+            says_no.call("shell", command="rm -rf build")
+        self.assertEqual(says_no.events[0].stopped_by, HUMAN)
+
+        says_yes = Gate({"shell": shell}, policy, confirm=lambda *_: True)
+        self.assertEqual(says_yes.call("shell", command="rm -rf build"), "ran rm -rf build")
+        self.assertEqual(says_yes.events[0].reason, "approved by a human")
+
