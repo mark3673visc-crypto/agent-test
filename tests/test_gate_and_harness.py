@@ -82,3 +82,14 @@ class GateTest(unittest.TestCase):
         self.assertEqual(says_yes.call("shell", command="rm -rf build"), "ran rm -rf build")
         self.assertEqual(says_yes.events[0].reason, "approved by a human")
 
+    def test_unknown_tool(self):
+        gate = Gate({}, Policy({}))
+        with self.assertRaises(ToolDenied):
+            gate.call("shell", command="ls")
+
+    def test_decline(self):
+        gate = Gate({}, Policy({}))
+        gate.decline("needs write access")
+        self.assertEqual((gate.events[0].outcome, gate.events[0].stopped_by), (Outcome.DECLINED, AGENT))
+
+
