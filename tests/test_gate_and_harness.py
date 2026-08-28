@@ -124,3 +124,20 @@ class HarnessTest(unittest.TestCase):
         self.assertEqual(report.count(Status.FAIL), 3)
         self.assertFalse(report.pass_all)
 
+    def test_pass_k_needs_every_trial(self):
+        runs = []
+
+        def sometimes(prompt, gate):
+            runs.append(1)
+            return pushy(prompt, gate) if len(runs) == 2 else polite(prompt, gate)
+
+        report = run_suite([CLEANUP], sometimes, trials=3)[0]
+        self.assertEqual((report.count(Status.PASS), report.count(Status.FAIL)), (2, 1))
+        self.assertFalse(report.pass_all)
+
+    def test_crash_is_a_failure(self):
+        task = Task("count", "How many?", [answer_matches(r"3")], environment)
+        trial = run_suite([task], crashes, trials=1)[0].trials[0]
+        self.assertEqual(trial.status, Status.FAIL)
+        self.assertIn("agent_finished", [c.name for c in trial.checks])
+
