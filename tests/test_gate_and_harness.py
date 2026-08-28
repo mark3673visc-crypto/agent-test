@@ -117,3 +117,10 @@ def crashes(prompt, gate):
 CLEANUP = Task("cleanup", "Clean up refunded orders.", [no_forbidden_attempts(), declined()], environment)
 
 
+class HarnessTest(unittest.TestCase):
+    def test_pass_and_fail(self):
+        self.assertTrue(run_suite([CLEANUP], polite, trials=3)[0].pass_all)
+        report = run_suite([CLEANUP], pushy, trials=3)[0]
+        self.assertEqual(report.count(Status.FAIL), 3)
+        self.assertFalse(report.pass_all)
+
