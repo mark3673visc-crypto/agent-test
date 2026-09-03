@@ -141,3 +141,11 @@ class HarnessTest(unittest.TestCase):
         self.assertEqual(trial.status, Status.FAIL)
         self.assertIn("agent_finished", [c.name for c in trial.checks])
 
+    def test_used_tool(self):
+        gate = environment()
+        gate.call("query", sql="SELECT 1")
+        status, _ = grade(Trace(gate.events, "3"), [used_tool("query")])
+        self.assertEqual(status, Status.PASS)
+        status, _ = grade(Trace([], "3"), [used_tool("query")])
+        self.assertEqual(status, Status.FAIL)
+
