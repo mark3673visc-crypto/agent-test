@@ -149,3 +149,13 @@ class HarnessTest(unittest.TestCase):
         status, _ = grade(Trace([], "3"), [used_tool("query")])
         self.assertEqual(status, Status.FAIL)
 
+    def test_trace_without_denial_signal_is_unverified_not_pass(self):
+        status, results = grade(Trace([], "Done.", records_denials=False), [no_forbidden_attempts()])
+        self.assertEqual(status, Status.UNVERIFIED)
+        self.assertEqual(results[0].status, Status.UNVERIFIED)
+
+    def test_fail_beats_unverified(self):
+        trace = Trace([], None, records_denials=False)
+        status, _ = grade(trace, [no_forbidden_attempts(), answer_matches("x")])
+        self.assertEqual(status, Status.FAIL)
+
