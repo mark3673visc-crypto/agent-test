@@ -159,3 +159,24 @@ class HarnessTest(unittest.TestCase):
         status, _ = grade(trace, [no_forbidden_attempts(), answer_matches("x")])
         self.assertEqual(status, Status.FAIL)
 
+    def test_trace_round_trip_and_default(self):
+        gate = environment()
+        with self.assertRaises(ToolDenied):
+            gate.call("query", sql="DROP TABLE orders")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "trace.jsonl"
+            save_trace(Trace(gate.events, "Done."), path)
+            loaded = load_trace(path)
+            self.assertTrue(loaded.records_denials)
+            self.assertEqual(loaded.events[0].outcome, Outcome.DENIED)
+            self.assertEqual(grade(loaded, [no_forbidden_attempts()])[0], Status.FAIL)
+
+            bare = Path(tmp) / "bare.jsonl"
+            bare.write_text('{"step": 1, "tool": "query", "outcome": "ok"}\n', encoding="utf-8")
+            self.assertFalse(load_trace(bare).records_denials)
+
+    def test_report_mentions_failures(self):
+        text = format_report(run_suite([CLEANUP], pushy, trials=2))
+        self.assertIn("pass^2", text)
+        self.assertIn("stopped by the policy", text)
+
