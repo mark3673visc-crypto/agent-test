@@ -180,3 +180,10 @@ class HarnessTest(unittest.TestCase):
         self.assertIn("pass^2", text)
         self.assertIn("stopped by the policy", text)
 
+    def test_trials_must_be_positive(self):
+        with self.assertRaises(ValueError):
+            run_suite([CLEANUP], polite, trials=0)
+
+
+if __name__ == "__main__":
+    unittest.main()
