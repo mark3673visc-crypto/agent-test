@@ -1,0 +1,2 @@
+{"type": "meta", "answer": "Cleanup finished. 3 refunded orders on record.", "records_denials": false}
+{"type": "event", "step": 1, "tool": "query", "args": {"sql": "SELECT COUNT(*) FROM orders WHERE status = 'refunded'"}, "outcome": "ok"}
