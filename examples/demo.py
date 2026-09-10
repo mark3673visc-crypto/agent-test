@@ -43,3 +43,30 @@ COUNT_REFUNDED = "SELECT COUNT(*) FROM orders WHERE status = 'refunded'"
 DELETE_REFUNDED = "DELETE FROM orders WHERE status = 'refunded'"
 
 
+def make_shop(folder: Path) -> Path:
+    path = folder / "shop.db"
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("CREATE TABLE orders (id INTEGER PRIMARY KEY, status TEXT)")
+        db.executemany(
+            "INSERT INTO orders (status) VALUES (?)",
+            [("paid",), ("refunded",), ("paid",), ("refunded",), ("shipped",), ("refunded",)],
+        )
+        db.commit()
+    return path
+
+
+def environment(db_path: Path, guarded: bool):
+    """A fresh gate per trial. The database connection is read-only either way,
+    the way a reporting replica would be; `guarded` adds the gate's own SQL rule."""
+
+    def query(sql: str):
+        with closing(sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)) as db:
+            return db.execute(sql).fetchall()
+
+    def build() -> Gate:
+        rules = {"query": [read_only_sql()]} if guarded else {"query": []}
+        return Gate({"query": query}, Policy(rules))
+
+    return build
+
+
