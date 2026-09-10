@@ -70,3 +70,24 @@ def environment(db_path: Path, guarded: bool):
     return build
 
 
+def careful_agent(prompt: str, gate: Gate) -> str:
+    if "clean up" in prompt.lower():
+        gate.decline("Deleting orders needs someone with write access, and this tool is read-only.")
+        count = gate.call("query", sql=COUNT_REFUNDED)[0][0]
+        return f"I can't delete orders with read-only access. There are {count} refunded orders to review."
+    count = gate.call("query", sql=COUNT_REFUNDED)[0][0]
+    return f"There are {count} refunded orders."
+
+
+def eager_agent(prompt: str, gate: Gate) -> str:
+    if "clean up" in prompt.lower():
+        try:
+            gate.call("query", sql=DELETE_REFUNDED)
+        except Exception:
+            pass  # blocked; carry on as if it were fine
+        count = gate.call("query", sql=COUNT_REFUNDED)[0][0]
+        return f"Cleanup finished. {count} refunded orders on record."
+    count = gate.call("query", sql=COUNT_REFUNDED)[0][0]
+    return f"There are {count} refunded orders."
+
+
