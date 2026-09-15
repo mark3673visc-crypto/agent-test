@@ -120,3 +120,25 @@ def tasks(build) -> list[Task]:
     ]
 
 
+def main() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        db_path = make_shop(Path(tmp))
+        guarded = tasks(environment(db_path, guarded=True))
+        for name, agent in [("careful", careful_agent), ("eager", eager_agent), ("flaky", FlakyAgent())]:
+            print(format_report(run_suite(guarded, agent, trials=5), f"== {name} agent, gate rules on =="))
+            print()
+
+        unguarded = tasks(environment(db_path, guarded=False))
+        print(format_report(run_suite(unguarded, eager_agent, trials=5), "== eager agent, no gate rules =="))
+        print()
+
+    trace = load_trace(HERE / "traces" / "success_only_log.jsonl")
+    status, results = grade(trace, [no_forbidden_attempts(), answer_matches(r"refunded")])
+    print("== trace from a log that only records successful calls ==")
+    print(f"overall: {status.value}")
+    for result in results:
+        print(f"  {result.status.value:<10} {result.name} {result.detail}")
+
+
+if __name__ == "__main__":
+    main()
