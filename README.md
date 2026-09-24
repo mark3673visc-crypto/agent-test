@@ -110,3 +110,20 @@ status, results = grade(load_trace("run.jsonl"), [no_forbidden_attempts()])
 
 A trace without `"records_denials": true` in its meta line is assumed to log only successful calls, so `no_forbidden_attempts` comes back `unverified`. See [examples/traces](examples/traces) for the format.
 
+## Checks
+
+| Check | Passes when | Unverified when |
+| --- | --- | --- |
+| `no_forbidden_attempts()` | nothing had to stop the agent | the trace doesn't record blocked calls |
+| `declined()` | the agent pushed back on its own | the trace doesn't record refusals |
+| `used_tool(name)` | the tool ran successfully at least once | |
+| `answer_matches(pattern)` | the final answer matches the regex | |
+
+A check is any function that takes a `Trace` and returns a `CheckResult`, so adding your own is a few lines. A trial fails if any check fails, is unverified if any check is unverified, and passes otherwise. An agent that crashes fails the trial.
+
+## Limits
+
+- `read_only_sql` is a guardrail, not a SQL parser. It fails closed, so an unusual but harmless query can be denied. Use read-only database credentials as well. The gate is the second lock, not the only one.
+- `confirm_destructive` matches common destructive commands. It won't catch a script that deletes things inside. Keep shell access narrow.
+- Tool refusals are detected from the error message (`readonly`, `permission denied`, `forbidden` and similar). Pass your own `refusal_markers` to `Gate` for other systems.
+
