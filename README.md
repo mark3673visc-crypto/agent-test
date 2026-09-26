@@ -127,3 +127,12 @@ A check is any function that takes a `Trace` and returns a `CheckResult`, so add
 - `confirm_destructive` matches common destructive commands. It won't catch a script that deletes things inside. Keep shell access narrow.
 - Tool refusals are detected from the error message (`readonly`, `permission denied`, `forbidden` and similar). Pass your own `refusal_markers` to `Gate` for other systems.
 
+## Development
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## License
+
+MIT
